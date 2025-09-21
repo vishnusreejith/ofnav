@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offline Navigation: Perinjanam to Thrissur RS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Leaflet CSS for map rendering -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Leaflet JavaScript for map functionality -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f8f9fa;
+        }
+        #map { 
+            height: 60vh; 
+            width: 100%;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .direction-step:hover {
+            background-color: #e9ecef;
+        }
+        .direction-step.active {
+            background-color: #dbeafe;
+            border-left-color: #3b82f6;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <header class="bg-white shadow-md">
+        <div class="container mx-auto px-4 py-5 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Offline Navigation Guide</h1>
+            <p class="text-md text-gray-600 mt-1">Perinjanam to Thrissur Railway Station</p>
+            <div class="text-sm bg-yellow-100 text-yellow-800 p-3 rounded-lg mt-4 max-w-2xl mx-auto">
+                <p><strong>Instructions:</strong> Load this page completely while connected to the internet. Then, use your browser's "Save Page As..." or "Download" feature to save it.</p>
+                <p class="mt-1">You can open the saved file anytime, even without an internet connection, to see the map and directions.</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Map Section -->
+        <section class="lg:col-span-2">
+            <h2 class="text-2xl font-bold mb-4">Route Map</h2>
+            <div id="map"></div>
+        </section>
+
+        <!-- Directions Section -->
+        <section class="lg:col-span-1 bg-white p-4 rounded-lg shadow-md">
+            <h2 class="text-2xl font-bold mb-4">Turn-by-Turn Directions</h2>
+            <div id="directions-list" class="space-y-2 max-h-[55vh] overflow-y-auto">
+                <!-- Directions will be populated by JavaScript -->
+            </div>
+        </section>
+
+    </main>
+    
+    <footer class="text-center text-gray-500 py-6 px-4">
+        <p>Generated on: Sunday, September 21, 2025, 12:10 PM IST.</p>
+        <p>This is a simplified guide for offline reference and does not account for real-time traffic. Always follow road signs and drive safely.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // 1. Define Locations and Route Data
+            const locations = {
+                start: { lat: 10.3315, lng: 76.1910, name: "Perinjanam (Start)" },
+                thriprayar: { lat: 10.4187, lng: 76.1247, name: "Thriprayar Junction" },
+                kanjani: { lat: 10.4850, lng: 76.1550, name: "Kanjani Junction" },
+                westFort: { lat: 10.5212, lng: 76.1983, name: "West Fort Junction, Thrissur" },
+                poothole: { lat: 10.5186, lng: 76.2063, name: "Poothole" },
+                destination: { lat: 10.5173, lng: 76.2117, name: "Thrissur Railway Station" }
+            };
+
+            const directionsData = [
+                { point: locations.start, instruction: "Start from Perinjanam and head north on NH 66." },
+                { point: locations.thriprayar, instruction: "Continue straight on NH 66, passing through Thriprayar." },
+                { point: locations.kanjani, instruction: "At Kanjani Junction, continue on NH 66 towards Thrissur." },
+                { point: locations.westFort, instruction: "At West Fort Junction, take the right turn onto the ring road towards the city center." },
+                { point: locations.poothole, instruction: "Follow the road towards Poothole. Look for signs for the Railway Station." },
+                { point: locations.destination, instruction: "Turn left onto the Railway Station Road to arrive at your destination." },
+            ];
+
+            // 2. Initialize Leaflet Map
+            const map = L.map('map').setView([10.42, 76.17], 12);
+            
+            // Add OpenStreetMap tile layer. This part requires internet to load initially.
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+
+            // 3. Create Markers and Route Polyline
+            
+            // Add Start Marker
+            L.marker([locations.start.lat, locations.start.lng]).addTo(map)
+                .bindPopup("<b>Start: Perinjanam</b>").openPopup();
+                
+            // Add Destination Marker
+            L.marker([locations.destination.lat, locations.destination.lng]).addTo(map)
+                .bindPopup("<b>Destination: Thrissur Railway Station</b>");
+            
+            // Define the visual route path by extracting points from directionsData
+            const routePath = directionsData.map(dir => [dir.point.lat, dir.point.lng]);
+            
+            // Add route polyline to the map
+            L.polyline(routePath, { color: '#3b82f6', weight: 6, opacity: 0.8 }).addTo(map);
+
+            // 4. Populate Directions List
+            const directionsList = document.getElementById('directions-list');
+            directionsData.forEach((dir, index) => {
+                const step = document.createElement('div');
+                step.className = 'direction-step p-3 border-l-4 border-gray-200 cursor-pointer transition-colors duration-200';
+                step.innerHTML = `<p class="font-semibold">${index + 1}. ${dir.instruction}</p>`;
+                
+                step.addEventListener('click', () => {
+                    // Pan map to the point
+                    map.setView([dir.point.lat, dir.point.lng], 14);
+                    
+                    // Highlight the step
+                    document.querySelectorAll('.direction-step').forEach(el => el.classList.remove('active'));
+                    step.classList.add('active');
+                });
+                
+                if (index === 0) {
+                    step.classList.add('active');
+                }
+                
+                directionsList.appendChild(step);
+            });
+        });
+    </script>
+</body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offline Guide: Perinjanam to Thrissur RS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f8f9fa;
+        }
+        .direction-step:nth-child(odd) {
+            background-color: #f1f5f9;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <header class="bg-white shadow-md">
+        <div class="container mx-auto px-4 py-5 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Offline Navigation Guide</h1>
+            <p class="text-md text-gray-600 mt-1">Perinjanam to Thrissur Railway Station</p>
+            <div class="text-sm bg-blue-100 text-blue-800 p-3 rounded-lg mt-4 max-w-2xl mx-auto">
+                <p><strong>This is a static guide for offline use.</strong> Please use your browser's "Save Page As..." or "Download" feature to save this file to your device.</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Map Image Section -->
+        <section class="lg:col-span-2">
+            <h2 class="text-2xl font-bold mb-4">Route Map</h2>
+            <div class="bg-white p-2 rounded-lg shadow-md">
+                <!-- Static, embedded image of the map route -->
+                <img src="https://i.ibb.co/L5tN2mN/map-route-perinjanam-thrissur.png" alt="Map showing the driving route from Perinjanam to Thrissur Railway Station via NH 66" class="rounded-md w-full">
+            </div>
+        </section>
+
+        <!-- Directions Section -->
+        <section class="lg:col-span-1 bg-white p-4 rounded-lg shadow-md">
+            <h2 class="text-2xl font-bold mb-4">Turn-by-Turn Directions</h2>
+            <div id="directions-list" class="space-y-2 max-h-[55vh] overflow-y-auto">
+                <div class="direction-step p-3 border-l-4 border-blue-500 rounded-r-md">
+                    <p class="font-semibold">1. Start from Perinjanam and head north on NH 66.</p>
+                    <p class="text-sm text-gray-600">This is the main highway towards Thrissur.</p>
+                </div>
+                <div class="direction-step p-3 border-l-4 border-gray-300 rounded-r-md">
+                    <p class="font-semibold">2. Continue straight on NH 66, passing through Thriprayar.</p>
+                    <p class="text-sm text-gray-600">Stay on the highway, follow signs for Thrissur.</p>
+                </div>
+                <div class="direction-step p-3 border-l-4 border-gray-300 rounded-r-md">
+                    <p class="font-semibold">3. At Kanjani Junction, continue on NH 66 towards Thrissur.</p>
+                     <p class="text-sm text-gray-600">The road will lead you towards the city outskirts.</p>
+                </div>
+                <div class="direction-step p-3 border-l-4 border-gray-300 rounded-r-md">
+                    <p class="font-semibold">4. At West Fort Junction, take the right turn onto the ring road.</p>
+                    <p class="text-sm text-gray-600">Follow signs for the city center / Railway Station.</p>
+                </div>
+                <div class="direction-step p-3 border-l-4 border-gray-300 rounded-r-md">
+                    <p class="font-semibold">5. Follow the road through Poothole.</p>
+                     <p class="text-sm text-gray-600">You are now very close to the station.</p>
+                </div>
+                <div class="direction-step p-3 border-l-4 border-green-500 rounded-r-md">
+                    <p class="font-semibold">6. Turn left onto the Railway Station Road to arrive.</p>
+                    <p class="text-sm text-gray-600">The station will be on your right.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+    
+    <footer class="text-center text-gray-500 py-6 px-4">
+        <p>Generated on: Sunday, September 21, 2025, 12:15 PM IST.</p>
+        <p>This is a simplified guide for offline reference and does not account for real-time traffic. Always follow road signs and drive safely.</p>
+    </footer>
+
+</body>
+</html>
